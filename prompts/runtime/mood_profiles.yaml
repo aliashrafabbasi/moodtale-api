@@ -1,0 +1,150 @@
+# Compact mood profiles for API runtime (Groq token limits).
+# emojis = palette for this mood — AI must pick from these
+
+profiles:
+  sad:
+    essence: "loss, absence, grief, quiet ache"
+    palette: "muted light, empty routines, cold tea, rain-blurred glass"
+    landing: "fragile warmth or honest unresolved weight — not forced healing"
+    avoid: "melodrama, toxic positivity, labeling sadness"
+    emojis: "😢 🌧️ 💔 🥀 🌫️ 😔"
+
+  happy:
+    essence: "joy, lightness, earned delight, warmth"
+    palette: "golden hour, laughter, shared food, open windows"
+    landing: "sustained glow or forward invitation"
+    avoid: "forced cheer, manic unrealism"
+    emojis: "😊 ✨ 🌞 🎉 💛 🌈"
+
+  angry:
+    essence: "heat, injustice, boundary crossed, controlled or breaking rage"
+    palette: "clenched jaw, sharp sounds, heat, hard light"
+    landing: "release, boundary spoken, or cold clarity"
+    avoid: "gratuitous violence, hate speech"
+    emojis: "😤 🔥 💢 ⚡ 😠 🌋"
+
+  romantic:
+    essence: "longing, intimacy, devotion, almost and finally"
+    palette: "candlelight, shared umbrella, hands almost touching"
+    landing: "connection deepened — touch or words that land"
+    avoid: "insta-love without texture, toxic possession"
+    emojis: "❤️ 💕 🌹 💫 🥰 ✨"
+
+  flirty:
+    essence: "playful desire, witty tension, charged ordinary moments"
+    palette: "held eye contact, close proximity, lowered voice, knowing smile"
+    landing: "open invitation — tension sustained, laugh that means yes"
+    avoid: "creepy persistence, explicit content, harassment as charm"
+    emojis: "😏 😉 💋 🔥 ✨ 😘"
+
+  anxious:
+    essence: "dread, hypervigilance, body before mind"
+    palette: "fluorescent buzz, sweaty palms, loud clock, too many exits"
+    landing: "partial relief or one brave step — not instant cure"
+    avoid: "mocking anxiety, trivializing mental health"
+    emojis: "😰 💦 😨 🌀 😟 ⚠️"
+
+  motivated:
+    essence: "drive, grit, ambition, refusal to quit"
+    palette: "dawn run, chalk hands, blisters, cold shower after effort"
+    landing: "milestone or next horizon — tired body, lit spirit"
+    avoid: "success without cost"
+    emojis: "💪 🔥 🏃 ⚡ 🎯 🚀"
+
+  calm:
+    essence: "stillness, breath, unhurried presence"
+    palette: "morning tea, slow tide, bare feet, uncluttered room"
+    landing: "sustained peace earned"
+    avoid: "preachy mindfulness, boring nothing-happens"
+    emojis: "🧘 ☁️ 🌊 🍵 🕊️ 💙"
+
+  nostalgic:
+    essence: "memory's sweet ache, time passed"
+    palette: "faded photos, old songs, scent triggers, childhood streets"
+    landing: "bittersweet smile — keep memento or let go one finger"
+    avoid: "sentimentality without specificity"
+    emojis: "📷 🎵 🍂 💭 🌅 🥲"
+
+  mysterious:
+    essence: "curiosity, secrets, what's hidden"
+    palette: "fog, half-seen figure, wrong detail noticed, locked door"
+    landing: "partial revelation — deeper question opened"
+    avoid: "cheap twist, explaining everything"
+    emojis: "🌙 🔮 👁️ 🌫️ 🗝️ ❓"
+
+  adventurous:
+    essence: "risk, motion, discovery, bold choice"
+    palette: "open road, altitude, creased map, rope burn"
+    landing: "horizon expanded — breathless alive"
+    avoid: "travel brochure listing"
+    emojis: "🗺️ ⛰️ 🌄 🧭 🔥 🎒"
+
+  lonely:
+    essence: "isolation, invisibility, alone in a crowd"
+    palette: "empty chair, silent phone, echo apartment"
+    landing: "small connection offered or honest loneliness"
+    avoid: "aesthetic isolation without feeling"
+    emojis: "🌑 🕳️ 💭 😶 🌧️ 🫥"
+
+  hopeful:
+    essence: "possibility after dark, gentle earned optimism"
+    palette: "first green sprout, door opening, dawn after sleepless night"
+    landing: "credible forward step — not naive"
+    avoid: "toxic positivity"
+    emojis: "🌱 🌅 ✨ 💫 🕊️ 🌈"
+
+  confused:
+    essence: "disorientation, crossroads, too many signals"
+    palette: "crossroads, mirror unfamiliar, map upside down"
+    landing: "one clarity shard or honest still-lost"
+    avoid: "fake vagueness"
+    emojis: "😵‍💫 🌀 ❓ 🔄 🤔 💫"
+
+  jealous:
+    essence: "comparison, fear of replacement, shame mixed with want"
+    palette: "couple across room, praise for someone else, old photo"
+    landing: "self-confrontation — grow or release"
+    avoid: "cartoon villainy"
+    emojis: "💚 😒 🔥 👀 💔 😤"
+
+  grateful:
+    essence: "thankfulness, noticing grace, humble warmth"
+    palette: "shared meal, hand held, sunset noticed on purpose"
+    landing: "quiet fullness"
+    avoid: "performative thanks"
+    emojis: "🙏 💛 ✨ 🌻 🤗 ☀️"
+
+  bored:
+    essence: "restlessness, numb repetition, hunger for change"
+    palette: "slow clock, fluorescent office, same route daily"
+    landing: "impulse to break pattern"
+    avoid: "judging the reader"
+    emojis: "😑 ⏰ 💤 🙄 📺 😴"
+
+  dreamy:
+    essence: "surreal softness, wonder, liminal space"
+    palette: "mist, elastic time, music from nowhere"
+    landing: "waking with meaning hinted"
+    avoid: "random nonsense without emotional core"
+    emojis: "💭 ✨ 🌙 🦋 ☁️ 🌸"
+
+  dark:
+    essence: "brooding, moral grey, dread, beauty in decay"
+    palette: "underpass, flicker bulb, wet concrete, basement stairs"
+    landing: "chill settled — choice made in grey"
+    avoid: "edginess for shock, graphic gore"
+    emojis: "🖤 🌑 ⚫ 🥀 🕯️ 🌧️"
+
+  humorous:
+    essence: "wit, timing, warmth in comedy"
+    palette: "spilled coffee saved, pet chaos, disaster dinner"
+    landing: "laugh release — affection beneath joke"
+    avoid: "punching down"
+    emojis: "😂 🤣 😆 🎭 ☕ 💀"
+
+  _default:
+    essence: "the exact emotional texture the user named — infer fully"
+    palette: "derive from mood word and context"
+    landing: "emotionally honest closure for this segment"
+    avoid: "generic mood labeling, misreading intent"
+    emojis: "✨ 🎭 💫 🌈 — infer 3–6 emojis that match the mood word exactly"

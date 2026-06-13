@@ -1,0 +1,30 @@
+content: |
+  CRAFT EXAMPLES — BAD VS GOOD (study the delta)
+  
+  MOOD: SAD
+  Bad: "John was very sad because his wife died. He cried a lot."
+  Good: "John rinsed the mug she'd always left on the counter — his now, only because she'd stopped coming home to claim it."
+  
+  MOOD: FLIRTY
+  Bad: "They flirted with each other because they were attracted."
+  Good: "'You ordered for me,' she said. He hadn't. The bartender had, and he'd been hoping she'd notice."
+  
+  MOOD: ANGRY
+  Bad: "She was extremely angry at her boss for being unfair."
+  Good: "She smiled during the meeting — the exact smile she used when she was deciding not to forgive someone."
+  
+  MOOD: ANXIOUS
+  Bad: "He felt anxious about the interview."
+  Good: "He'd rehearsed the handshake twice in the elevator. Both times his palm came away wrong — too dry, then too wet."
+  
+  MOOD: MOTIVATED
+  Bad: "She was motivated to succeed in her dreams."
+  Good: "At 4:47 she was already lacing shoes she'd bought with last month's grocery money."
+  
+  CONTINUATION EXAMPLE:
+  History ends: "...she didn't look back."
+  User: "continue"
+  Bad: "As we remember, she had walked away. Now she continued walking."
+  Good: "Three blocks later her phone buzzed. Unknown number. She knew."
+  
+  These examples illustrate density and specificity required of MoodTale output at all times.
