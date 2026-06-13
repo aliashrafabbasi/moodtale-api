@@ -1,18 +1,34 @@
-# MoodTale API — Backend
+# MoodTale API
 
-REST API for **MoodTale**, a mood-based interactive storytelling application.  
-Users authenticate, create chats, pick moods, and receive AI-generated story segments powered by **Groq (Llama 3.1)**.
+REST API for **MoodTale** — a mood-based interactive storytelling app. Users sign up, pick a mood, and receive AI-generated story segments powered by **Groq (Llama 3.1 8B)**.
 
-Built with **Python 3**, **FastAPI**, **SQLAlchemy**, and **SQLite**.
+Built with **Python 3.12**, **FastAPI**, **SQLAlchemy**, and **SQLite**.  
+This repo is the **backend only**; the desktop client lives in the separate `moodtale-desktop` project.
 
-This repository contains **only the backend**. The desktop client lives in the separate `moodtale-desktop` project.
+---
+
+## Live API (Production)
+
+Deployed on Hugging Face Spaces (Docker):
+
+| Resource | URL |
+|----------|-----|
+| **API base** | https://aliashrafabbasi-moodtale-story-api.hf.space |
+| **Swagger UI** | https://aliashrafabbasi-moodtale-story-api.hf.space/docs |
+| **Health check** | https://aliashrafabbasi-moodtale-story-api.hf.space/health |
+| **Space page** | https://huggingface.co/spaces/aliashrafabbasi/moodtale-story-api |
+
+```bash
+curl https://aliashrafabbasi-moodtale-story-api.hf.space/health
+# {"status":"ok","service":"moodtale-api","version":"1.0.0"}
+```
 
 ---
 
 ## Table of Contents
 
-1. [What This API Does](#what-this-api-does)
-2. [Technologies Used](#technologies-used)
+1. [Features](#features)
+2. [Tech Stack](#tech-stack)
 3. [Project Structure](#project-structure)
 4. [Architecture](#architecture)
 5. [Database Models](#database-models)
@@ -21,52 +37,48 @@ This repository contains **only the backend**. The desktop client lives in the s
 8. [AI & Prompt System](#ai--prompt-system)
 9. [Error Handling](#error-handling)
 10. [Environment Variables](#environment-variables)
-11. [Prerequisites](#prerequisites)
-12. [Setup](#setup)
-13. [How to Run](#how-to-run)
-14. [Testing with Swagger / curl](#testing-with-swagger--curl)
-15. [Connect the Desktop Client](#connect-the-desktop-client)
-16. [Troubleshooting](#troubleshooting)
-17. [Assignment / Report Notes](#assignment--report-notes)
+11. [Local Setup](#local-setup)
+12. [Run Locally](#run-locally)
+13. [Docker](#docker)
+14. [Hugging Face Deployment](#hugging-face-deployment)
+15. [Testing (Swagger / curl)](#testing-swagger--curl)
+16. [Desktop Client](#desktop-client)
+17. [Troubleshooting](#troubleshooting)
 
 ---
 
-## What This API Does
+## Features
 
 | Feature | Description |
 |---------|-------------|
-| **User registration & login** | Sign up with username/email/password; JWT bearer tokens |
-| **Mood catalog** | List predefined moods (happy, sad, romantic, dark, etc.) |
-| **Chat management** | Create, list, view, and delete story chats per user |
-| **Story generation** | AI writes opening story segment based on mood + optional user seed text |
-| **Story continuation** | User sends messages; AI continues the narrative with context |
-| **Mood switching** | Client can send updated mood on start/send; API detects mood shifts |
-| **Mood emojis** | Responses enriched with mood-specific emojis for visual feedback |
-| **Reader name** | Username from DB is passed into prompts so stories use the reader's name |
+| **Auth** | Signup, login, JWT bearer tokens (60 min expiry) |
+| **Moods** | 20 built-in moods + custom mood strings |
+| **Chats** | Create, list, view, delete story chats per user |
+| **Story start** | AI writes an opening segment from mood + optional seed text |
+| **Story continue** | User sends messages; AI continues with full chat context |
+| **Mood switching** | Detects mood changes mid-chat and pivots tone + emojis |
+| **Emoji enrichment** | Post-processes responses with mood-specific emojis |
+| **Reader name** | Username from DB is woven into stories as the protagonist |
+| **Multi-language** | Matches the user's language (English, Roman Urdu/Hindi, etc.) |
+| **Roman script** | Non-English stories use Latin letters only — never Arabic/Devanagari script unless the user writes in that script |
 
 ---
 
-## Technologies Used
+## Tech Stack
 
 | Category | Technology | Purpose |
 |----------|------------|---------|
-| Language | Python 3.10+ | Application logic |
-| Web framework | FastAPI 0.136 | REST API, validation, OpenAPI docs |
-| ASGI server | Uvicorn 0.49 | Development & production server |
-| ORM | SQLAlchemy 2.0 | Database models & queries |
-| Database | SQLite | Local file DB (`moodtale.db`) |
+| Language | Python 3.12 | Application logic |
+| Framework | FastAPI 0.136 | REST API, validation, OpenAPI |
+| Server | Uvicorn 0.49 | ASGI (dev + production) |
+| ORM | SQLAlchemy 2.0 | Models & queries |
+| Database | SQLite | File-based persistence |
 | Validation | Pydantic v2 | Request/response schemas |
-| Auth | python-jose + passlib/bcrypt | JWT tokens & password hashing |
-| AI | Groq SDK | Llama 3.1 8B story generation |
-| Config | python-dotenv | Load `.env` at startup |
-| Prompts | PyYAML | Modular YAML prompt files |
-
-### Key dependencies (`requirements.txt`)
-
-```
-fastapi, uvicorn, sqlalchemy, pydantic, python-jose, passlib, bcrypt,
-groq, python-dotenv, pyyaml
-```
+| Auth | python-jose + passlib/bcrypt | JWT + password hashing |
+| AI | Groq SDK | `llama-3.1-8b-instant` story generation |
+| Config | python-dotenv | Environment variables |
+| Prompts | PyYAML | Modular mood & craft prompts |
+| Container | Docker | Hugging Face Spaces deployment |
 
 ---
 
@@ -74,51 +86,52 @@ groq, python-dotenv, pyyaml
 
 ```
 moodtale-api/
-├── main.py                 # App entry — FastAPI, CORS, routers, DB init
+├── main.py                 # FastAPI app — CORS, routers, DB init
 ├── requirements.txt        # Python dependencies
-├── .env                    # Secrets (not committed — create locally)
-├── moodtale.db             # SQLite database (generated at runtime)
+├── Dockerfile              # Hugging Face / Docker image
+├── .dockerignore
+├── .env                    # Local secrets (not committed)
 │
-├── routers/                # HTTP routes (like controllers)
-│   ├── __init__.py         # Combines all routers into api_router
+├── routers/                # HTTP routes
 │   ├── auth.py             # /auth — signup, login, me
 │   ├── chats.py            # /chats — CRUD + story start/continue
-│   ├── moods.py            # /moods — list available moods
-│   └── health.py           # /, /health — status checks
+│   ├── moods.py            # /moods — mood catalog
+│   └── health.py           # /, /health
 │
 ├── services/               # Business logic
-│   ├── auth_service.py     # User creation & login
-│   ├── user_service.py     # User lookup helpers
+│   ├── auth_service.py
+│   ├── user_service.py
 │   ├── chat_service.py     # Chat CRUD, story orchestration
 │   ├── chat_ai.py          # Groq calls (start + continue)
-│   ├── groq_client.py      # Groq error handling wrapper
+│   ├── groq_client.py      # Groq error wrapper
 │   └── prompt_loader.py    # YAML prompts, mood profiles, emoji enricher
 │
-├── models/                 # SQLAlchemy ORM models
+├── models/                 # SQLAlchemy ORM
 │   ├── user.py
 │   ├── chat.py
 │   └── message.py
 │
-├── schemas/                # Pydantic request/response models
+├── schemas/                # Pydantic models
 │   ├── auth.py
 │   ├── chat.py
 │   ├── health.py
 │   └── common.py
 │
-├── core/                   # Shared utilities
-│   ├── security.py         # JWT, password hash, get_current_user
-│   └── exceptions.py       # Unified JSON error responses
+├── core/
+│   ├── security.py         # JWT, bcrypt, get_current_user
+│   ├── exceptions.py       # Unified JSON error responses
+│   └── config.py
 │
 ├── db/
-│   └── database.py         # Engine, session, get_db dependency
+│   └── database.py         # Engine, session, get_db
 │
-└── prompts/                # AI prompt configuration
-    ├── runtime/            # Lean prompts used at API runtime (Groq token limits)
-    │   ├── core.yaml       # Main system rules + emoji rules
+└── prompts/
+    ├── runtime/            # Lean prompts used at runtime
+    │   ├── core.yaml       # System rules, language, emojis, mood shifts
     │   └── mood_profiles.yaml
-    ├── moods/              # Full mood profiles (20 moods + _default)
+    ├── moods/              # Full profiles (20 moods + _default)
     ├── modules/            # Extended craft modules (13 files)
-    └── story_prompt.yaml   # Master compiled prompt reference
+    └── story_prompt.yaml   # Master compiled reference
 ```
 
 ---
@@ -126,7 +139,7 @@ moodtale-api/
 ## Architecture
 
 ```
-Client (Desktop / Swagger)
+Client (Desktop / Swagger / curl)
         │
         ▼
 ┌───────────────────┐
@@ -142,16 +155,14 @@ Client (Desktop / Swagger)
      │
      ├──► SQLAlchemy ──► SQLite (users, chats, messages)
      │
-     └──► Groq API ──► Llama 3.1 8B (story text)
+     └──► Groq API ──► Llama 3.1 8B
               ▲
               └── prompt_loader (YAML moods + rules + emojis)
 ```
 
-**Layered design:**
-
-| Layer | Folder | Responsibility |
-|-------|--------|----------------|
-| Routes | `routers/` | HTTP mapping, auth dependency injection |
+| Layer | Folder | Role |
+|-------|--------|------|
+| Routes | `routers/` | HTTP mapping, auth injection |
 | Services | `services/` | Business rules, AI orchestration |
 | Models | `models/` | Database tables |
 | Schemas | `schemas/` | Input validation & API contracts |
@@ -177,7 +188,7 @@ Client (Desktop / Swagger)
 | id | Integer | Primary key |
 | user_email | String | Owner (from JWT) |
 | title | String | e.g. `"Happy Story"` |
-| mood | String | Current mood (can update) |
+| mood | String | Current mood |
 | created_at | DateTime | UTC |
 
 ### `messages`
@@ -185,20 +196,21 @@ Client (Desktop / Swagger)
 | Column | Type | Notes |
 |--------|------|-------|
 | id | Integer | Primary key |
-| chat_id | Integer | Foreign key → chats |
+| chat_id | Integer | FK → chats |
 | role | String | `"user"` or `"ai"` |
 | content | Text | Message body |
 | created_at | DateTime | UTC |
 
-Tables are created automatically on startup via `Base.metadata.create_all()`.
+Tables are created on startup via `Base.metadata.create_all()`.
 
 ---
 
 ## API Endpoints
 
-Base URL: `http://127.0.0.1:8000`
+**Local:** `http://127.0.0.1:8000`  
+**Production:** `https://aliashrafabbasi-moodtale-story-api.hf.space`
 
-Interactive docs: **http://127.0.0.1:8000/docs**
+Interactive docs: append `/docs` to either base URL.
 
 ### Health
 
@@ -207,32 +219,34 @@ Interactive docs: **http://127.0.0.1:8000/docs**
 | GET | `/` | No | API name, version, doc links |
 | GET | `/health` | No | Health check |
 
-### Auth (`/auth`)
+### Auth — `/auth`
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/auth/signup` | No | Register new user |
-| POST | `/auth/login` | No | Login → JWT token |
-| GET | `/auth/me` | Yes | Current user profile |
+| POST | `/auth/signup` | No | Register |
+| POST | `/auth/login` | No | Login → JWT |
+| GET | `/auth/me` | Yes | Current user |
 
-### Moods (`/moods`)
+### Moods — `/moods`
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/moods` | No | List all available moods |
+| GET | `/moods` | No | List all moods |
 
-### Chats (`/chats`)
+### Chats — `/chats`
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET | `/chats` | Yes | List user's chats |
-| POST | `/chats` | Yes | Create chat `{ "mood": "happy" }` |
-| GET | `/chats/{id}` | Yes | Chat detail + message history |
-| DELETE | `/chats/{id}` | Yes | Delete chat and messages |
+| POST | `/chats` | Yes | Create `{ "mood": "happy" }` |
+| GET | `/chats/{id}` | Yes | Chat + message history |
+| DELETE | `/chats/{id}` | Yes | Delete chat |
 | POST | `/chats/{id}/start` | Yes | Generate opening story |
 | POST | `/chats/{id}/messages` | Yes | Continue story |
 
-### Example: start story
+### Request examples
+
+**Start story**
 
 ```json
 POST /chats/1/start
@@ -244,7 +258,7 @@ Authorization: Bearer <token>
 }
 ```
 
-### Example: continue story
+**Continue story**
 
 ```json
 POST /chats/1/messages
@@ -256,15 +270,13 @@ Authorization: Bearer <token>
 }
 ```
 
-### Success response shape
-
-Most endpoints return:
+**Success**
 
 ```json
 { "success": true, ... }
 ```
 
-### Error response shape
+**Error**
 
 ```json
 {
@@ -280,52 +292,58 @@ Most endpoints return:
 
 ## Authentication
 
-1. **Signup** — password hashed with bcrypt via passlib  
-2. **Login** — returns JWT (`access_token`) with 60-minute expiry  
-3. **Protected routes** — require header:
+1. **Signup** — password hashed with bcrypt (passlib)  
+2. **Login** — returns JWT (`access_token`), 60-minute expiry  
+3. **Protected routes** — header required:
 
-```
-Authorization: Bearer <access_token>
-```
+   ```
+   Authorization: Bearer <access_token>
+   ```
 
-4. **`get_current_user`** dependency decodes JWT and returns user email (`sub` claim)  
-5. **Chat ownership** — services verify `chat.user_email == current_user` (403 if not)
+4. **`get_current_user`** decodes JWT; `sub` claim = user email  
+5. **Chat ownership** — only the owner can access a chat (403 otherwise)
 
 ---
 
 ## AI & Prompt System
 
-### Flow
+### Generation flow
 
-1. `chat_service.start_story()` or `continue_story()` loads chat history from DB  
-2. `chat_ai.generate_story_start()` or `generate_story_continue()` builds prompts  
-3. `prompt_loader.build_system_prompt()` loads runtime rules + mood profile  
-4. Groq API called with model **`llama-3.1-8b-instant`**  
-5. `enrich_story_emojis()` post-processes response for mood-specific emojis  
+1. `chat_service` loads chat history from DB  
+2. `chat_ai` builds system + user prompts via `prompt_loader`  
+3. Groq called with **`llama-3.1-8b-instant`** (temp 0.85, max 800 tokens)  
+4. `enrich_story_emojis()` adds mood-specific emojis to the response  
 
 ### Prompt files
 
-| Path | Used at runtime? | Purpose |
-|------|------------------|---------|
-| `prompts/runtime/core.yaml` | Yes | Story rules, emoji rules, mood shift rules |
+| Path | Runtime | Purpose |
+|------|---------|---------|
+| `prompts/runtime/core.yaml` | Yes | Story rules, language, emojis, mood shifts |
 | `prompts/runtime/mood_profiles.yaml` | Yes | Compact mood essence + emoji palette |
-| `prompts/moods/*.yaml` | Optional (full mode) | Detailed mood profiles |
-| `prompts/modules/*.yaml` | Optional (full mode) | Narrative craft modules |
+| `prompts/moods/*.yaml` | Optional | Detailed mood profiles |
+| `prompts/modules/*.yaml` | Optional | Narrative craft modules |
 | `prompts/story_prompt.yaml` | Reference | Master compiled prompt |
 
-### Mood features
+### Mood system
 
-- **20 built-in moods** — happy, sad, romantic, flirty, dark, adventurous, etc.  
-- **Custom moods** — any string accepted; uses `_default` profile  
-- **Mood aliases** — e.g. `"love"` → `"romantic"`, `"funny"` → `"humorous"`  
-- **Mood shift detection** — when mood changes between requests, prompt instructs AI to pivot tone and emojis  
-- **Username in stories** — reader's username passed as protagonist name  
+- **20 built-in moods** — happy, sad, romantic, flirty, dark, adventurous, and more  
+- **Custom moods** — any string accepted; falls back to `_default` profile  
+- **Aliases** — e.g. `"love"` → `"romantic"`, `"funny"` → `"humorous"`  
+- **Mood shift** — when mood changes between requests, the AI pivots tone and emojis  
+- **Username** — reader's username used as protagonist name in stories  
 
-### Groq error handling (`groq_client.py`)
+### Language rules
 
-| Groq error | API response |
-|------------|--------------|
-| 413 / 429 | 429 — rate limit / too large |
+- Default: **English** when the user writes in English  
+- User writes **Roman Urdu/Hindi** → story in Roman Urdu/Hindi (Latin script)  
+- User mixes languages → AI mirrors the mix naturally  
+- **Never** switches to Arabic, Urdu Nastaliq, or Devanagari script unless the user writes in that script  
+
+### Groq errors
+
+| Groq status | API response |
+|-------------|--------------|
+| 413 / 429 | 429 — rate limit / payload too large |
 | Other API errors | 502 — generation failed |
 | Connection error | 503 — AI unavailable |
 
@@ -333,16 +351,16 @@ Authorization: Bearer <access_token>
 
 ## Error Handling
 
-Custom handlers in `core/exceptions.py` ensure consistent JSON:
+Unified JSON via `core/exceptions.py`:
 
-| HTTP code | Error code | When |
-|-----------|------------|------|
-| 401 | unauthorized | Missing/invalid token, bad login |
+| HTTP | Code | When |
+|------|------|------|
+| 401 | unauthorized | Bad/missing token, failed login |
 | 403 | forbidden | Chat not owned by user |
-| 404 | not_found | Chat does not exist |
+| 404 | not_found | Chat not found |
 | 409 | conflict | Duplicate email/username |
 | 422 | validation_error | Invalid request body |
-| 429 | rate_limit | Groq token/rate limit |
+| 429 | rate_limit | Groq limit |
 | 502 | upstream_error | Groq failure |
 | 503 | service_unavailable | Groq unreachable |
 
@@ -350,106 +368,127 @@ Custom handlers in `core/exceptions.py` ensure consistent JSON:
 
 ## Environment Variables
 
-Create a `.env` file in the project root:
+Create `.env` in the project root for local development:
 
 ```env
-SECRET_KEY=your-long-random-secret-key-here
-GROQ_API_KEY=your-groq-api-key-here
+SECRET_KEY=your-long-random-secret-key
+GROQ_API_KEY=your-groq-api-key
 CORS_ORIGINS=*
+DATABASE_URL=sqlite:///./moodtale.db
 ```
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `SECRET_KEY` | **Yes** | JWT signing key (any long random string) |
-| `GROQ_API_KEY` | **Yes** | API key from [Groq Console](https://console.groq.com/) |
-| `CORS_ORIGINS` | No | Comma-separated origins; default `*` |
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `SECRET_KEY` | **Yes** | — | JWT signing key |
+| `GROQ_API_KEY` | **Yes** | — | [Groq Console](https://console.groq.com/) API key |
+| `CORS_ORIGINS` | No | `*` | Comma-separated allowed origins |
+| `DATABASE_URL` | No | `sqlite:///./moodtale.db` | SQLAlchemy DB URL |
+| `PORT` | No | `7860` (Docker) | Uvicorn port inside container |
 
-**Important:** `load_dotenv()` runs in `main.py` **before** other imports so `SECRET_KEY` is available when `core/security.py` loads.
-
-Never commit `.env` to git (listed in `.gitignore`).
+Never commit `.env` — it is listed in `.gitignore`.
 
 ---
 
-## Prerequisites
+## Local Setup
 
-| Requirement | Version |
-|-------------|---------|
-| Python | 3.10+ (3.12 recommended) |
-| pip | Latest |
-| Groq account | Free tier works for development |
-
-Verify:
-
-```bash
-python3 --version
-```
-
----
-
-## Setup
-
-### Linux / macOS
+**Requirements:** Python 3.10+ (3.12 recommended), pip, Groq account
 
 ```bash
 cd moodtale-api
-
 python3 -m venv venv
-source venv/bin/activate
-
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Create `.env` (see [Environment Variables](#environment-variables)).
-
-### Windows
-
-```cmd
-cd moodtale-api
-
-python -m venv venv
-venv\Scripts\activate
-
-pip install -r requirements.txt
-```
-
-Create `.env` with `SECRET_KEY` and `GROQ_API_KEY`.
+Create `.env` with at least `SECRET_KEY` and `GROQ_API_KEY`.
 
 ---
 
-## How to Run
+## Run Locally
 
 ```bash
-cd moodtale-api
-source venv/bin/activate          # Linux/macOS
-# venv\Scripts\activate           # Windows
-
+source venv/bin/activate
 uvicorn main:app --reload
 ```
 
-Server starts at: **http://127.0.0.1:8000**
-
 | URL | Purpose |
 |-----|---------|
-| http://127.0.0.1:8000/docs | Swagger UI (test all endpoints) |
-| http://127.0.0.1:8000/redoc | ReDoc documentation |
-| http://127.0.0.1:8000/health | Quick health check |
+| http://127.0.0.1:8000/docs | Swagger UI |
+| http://127.0.0.1:8000/redoc | ReDoc |
+| http://127.0.0.1:8000/health | Health check |
 
-Stop server: `Ctrl+C`
+Stop: `Ctrl+C`
 
 ---
 
-## Testing with Swagger / curl
+## Docker
 
-### Health check
+```bash
+docker build -t moodtale-api .
+docker run --rm -p 7860:7860 \
+  -e SECRET_KEY=your-secret-key \
+  -e GROQ_API_KEY=your-groq-key \
+  -e CORS_ORIGINS=* \
+  moodtale-api
+```
+
+Open http://127.0.0.1:7860/docs
+
+Inside the container, SQLite lives at `/data/moodtale.db` (set via `DATABASE_URL`).
+
+---
+
+## Hugging Face Deployment
+
+Production Space: **[aliashrafabbasi/moodtale-story-api](https://huggingface.co/spaces/aliashrafabbasi/moodtale-story-api)**
+
+The Space repo (`moodtale-story-api`) contains a copy of this backend plus a Docker README frontmatter block:
+
+```yaml
+---
+sdk: docker
+app_port: 7860
+---
+```
+
+### Deploy / update
+
+```bash
+cd moodtale-story-api
+git add .
+git commit -m "Update API"
+git push
+```
+
+### Required Space secrets
+
+Set under **Settings → Repository secrets**:
+
+| Secret | Description |
+|--------|-------------|
+| `SECRET_KEY` | JWT signing key |
+| `GROQ_API_KEY` | Groq API key |
+| `CORS_ORIGINS` | Optional — use `*` for open access |
+
+### Production URLs
+
+```
+https://aliashrafabbasi-moodtale-story-api.hf.space
+https://aliashrafabbasi-moodtale-story-api.hf.space/docs
+```
+
+> **Note:** On free Spaces, SQLite data may reset when the container restarts. For persistence, use a Space with persistent disk or point `DATABASE_URL` at an external database.
+
+---
+
+## Testing (Swagger / curl)
+
+Replace the base URL with production if testing the live API.
+
+### Health
 
 ```bash
 curl http://127.0.0.1:8000/health
-```
-
-Expected:
-
-```json
-{"status":"ok","service":"moodtale-api","version":"1.0.0"}
 ```
 
 ### Signup
@@ -468,12 +507,10 @@ curl -X POST http://127.0.0.1:8000/auth/login \
   -d '{"email":"ali@example.com","password":"secret123"}'
 ```
 
-Copy `access_token` from the response.
-
 ### Create chat & start story
 
 ```bash
-TOKEN="your-access-token-here"
+TOKEN="paste-access-token-here"
 
 curl -X POST http://127.0.0.1:8000/chats \
   -H "Authorization: Bearer $TOKEN" \
@@ -488,50 +525,46 @@ curl -X POST http://127.0.0.1:8000/chats/1/start \
 
 ---
 
-## Connect the Desktop Client
+## Desktop Client
 
-1. Start this API (`uvicorn main:app --reload`)  
-2. Start `moodtale-desktop` (`dotnet run`)  
-3. Set API URL to `http://127.0.0.1:8000` in desktop `.env` or login screen  
+Point `moodtale-desktop` at the API:
 
-If the desktop app runs on another machine, set `CORS_ORIGINS=*` and use your LAN IP:
+| Environment | `MOODTALE_API_URL` |
+|-------------|-------------------|
+| Local dev | `http://127.0.0.1:8000` |
+| Production | `https://aliashrafabbasi-moodtale-story-api.hf.space` |
 
+```bash
+# Local
+cd moodtale-desktop && dotnet run
+
+# Production (.env or shell)
+export MOODTALE_API_URL=https://aliashrafabbasi-moodtale-story-api.hf.space
+dotnet run
 ```
-http://192.168.x.x:8000
-```
+
+If the desktop runs on another machine on the same network, set `CORS_ORIGINS=*` and use your LAN IP for local dev.
 
 ---
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| `SECRET_KEY not set` | Add `SECRET_KEY=...` to `.env`; restart server |
-| Story returns 502/503 | Check `GROQ_API_KEY` in `.env`; verify Groq account |
-| 429 rate limit | Shorten message or wait; Groq free tier has limits |
-| 401 on `/chats` | Login again; send `Authorization: Bearer <token>` |
+| Problem | Fix |
+|---------|-----|
+| `SECRET_KEY not set` | Add to `.env` or HF Secrets; restart |
+| 502 / 503 on story | Check `GROQ_API_KEY`; verify Groq account |
+| 429 rate limit | Shorten message or wait (Groq free tier limits) |
+| 401 on `/chats` | Re-login; send `Authorization: Bearer <token>` |
 | 403 on chat | Chat belongs to another user |
-| 404 on chat | Wrong chat ID or deleted chat |
-| bcrypt warning in terminal | Harmless with bcrypt 4.x + passlib; login still works |
-| CORS error from browser | Set `CORS_ORIGINS=*` or your frontend origin |
-| DB locked (SQLite) | Only one write at a time; fine for local dev |
+| 404 on chat | Wrong ID or deleted chat |
+| CORS error | Set `CORS_ORIGINS=*` or your client origin |
+| bcrypt warning | Harmless with bcrypt 4.x + passlib |
+| HF Space build fail | Check Logs tab; confirm `app_port: 7860` in Space README |
+| HF data lost on restart | Expected on free tier — use persistent disk or external DB |
 
 ---
 
-## Assignment / Report Notes
-
-**Design patterns used:**
-
-| Pattern | Where |
-|---------|-------|
-| **Router / Controller** | `routers/` — separate files per domain |
-| **Service layer** | `services/` — business logic separated from HTTP |
-| **Dependency injection** | FastAPI `Depends(get_db)`, `Depends(get_current_user)` |
-| **Repository-style ORM** | SQLAlchemy models + session queries |
-| **Schema validation** | Pydantic models in `schemas/` |
-| **Modular prompts** | YAML files loaded by `prompt_loader.py` |
-
-**Available moods (API):**
+## Available Moods
 
 `adventurous`, `angry`, `anxious`, `bored`, `calm`, `confused`, `dark`, `dreamy`, `flirty`, `grateful`, `happy`, `hopeful`, `humorous`, `jealous`, `lonely`, `motivated`, `mysterious`, `nostalgic`, `romantic`, `sad`
 
@@ -539,18 +572,6 @@ Custom mood strings are also accepted.
 
 ---
 
-## Backend Status
+## License
 
-| Check | Status |
-|-------|--------|
-| Auth (signup/login/JWT) | Complete |
-| Chat CRUD + ownership | Complete |
-| AI story start/continue | Complete |
-| Mood list + mood shift | Complete |
-| Emoji enrichment | Complete |
-| Swagger docs | Complete |
-| Structured error responses | Complete |
-| CORS enabled | Complete |
-| SQLite persistence | Complete |
-
-**Backend is complete and ready for demo / submission.**
+MIT

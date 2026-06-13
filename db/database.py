@@ -1,8 +1,9 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# SQLite database URL
-SQLALCHEMY_DATABASE_URL = "sqlite:///./moodtale.db"
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./moodtale.db")
 
 # Create engine
 engine = create_engine(
